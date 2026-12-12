@@ -211,7 +211,8 @@ pub fn resolve_real_git() -> Result<PathBuf, String> {
 pub fn resolve_real_git_with(env_override: &str, avoid_exe: Option<&Path>) -> Result<PathBuf, String> {
     let avoid_canon = avoid_exe.map(|p| fs::canonicalize(p).unwrap_or_else(|_| p.to_path_buf()));
     let explicit = env::var(env_override).ok().filter(|s| !s.is_empty()).map(PathBuf::from).into_iter();
-    let on_path = env::var_os("PATH").into_iter().flat_map(|p| env::split_paths(&p).map(|d| d.join("git")).collect::<Vec<_>>());
+    let git_name = format!("git{}", env::consts::EXE_SUFFIX);
+    let on_path = env::var_os("PATH").into_iter().flat_map(|p| env::split_paths(&p).map(|d| d.join(&git_name)).collect::<Vec<_>>());
     let fallbacks = ["/opt/homebrew/bin/git", "/usr/local/bin/git", "/usr/bin/git"].into_iter().map(PathBuf::from);
     explicit
         .chain(on_path)

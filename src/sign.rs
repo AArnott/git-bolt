@@ -258,12 +258,14 @@ fn split_git_cmdline(s: &str) -> Result<Vec<String>, String> {
 fn create_private_temp_dir(git_dir: &Path) -> Result<PathBuf, String> {
     let pid = std::process::id();
     let nanos = SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_nanos());
-    let mut builder = fs::DirBuilder::new();
+    let builder = fs::DirBuilder::new();
     #[cfg(unix)]
-    {
+    let builder = {
         use std::os::unix::fs::DirBuilderExt;
+        let mut builder = builder;
         builder.mode(0o700);
-    }
+        builder
+    };
     for _ in 0..32 {
         let seq = TMP_SEQ.fetch_add(1, Ordering::Relaxed);
         let dir = git_dir.join(format!("bolt-resign-{pid}-{seq}-{nanos}"));
