@@ -210,6 +210,7 @@ fn ssh_key_mismatch_preserves_original_signature_and_warns() {
 }
 
 #[test]
+#[cfg_attr(not(unix), ignore = "mock signer is an executable Unix shell script")]
 fn ssh_literal_key_and_default_key_command_work_with_custom_program() {
     let (root, home, repo_dir, key_path, _) = init_ssh_repo("literal-key");
     let pub_key = fs::read_to_string(root.join("id_ed25519.pub")).unwrap().trim().to_owned();
@@ -310,6 +311,7 @@ fn make_x509_cms_armor(ski_byte: u8) -> String {
 }
 
 #[test]
+#[cfg_attr(not(unix), ignore = "mock signer is an executable Unix shell script")]
 fn openpgp_mock_program_resigns_enforces_key_match_and_handles_failure() {
     let root = temp_dir("openpgp-mock");
     let home = root.join("home");
@@ -406,6 +408,7 @@ fn openpgp_mock_program_resigns_enforces_key_match_and_handles_failure() {
 }
 
 #[test]
+#[cfg_attr(not(unix), ignore = "mock signer is an executable Unix shell script")]
 fn x509_mock_program_resigns_and_enforces_signer_id_match() {
     let root = temp_dir("x509-mock");
     let home = root.join("home");
@@ -685,6 +688,7 @@ fn post_merge_with_disabled_reflog_does_not_rewrite_foreign_merge_commit() {
 }
 
 #[test]
+#[cfg_attr(not(unix), ignore = "mock signer is an executable Unix shell script")]
 fn multi_signature_openpgp_armor_is_rejected_and_subpacket_len_224_accepted() {
     let root = temp_dir("pgp-multi-and-sub224");
     let home = root.join("home");

@@ -96,6 +96,7 @@ fn resign_cache(cache_path: &Path, mutate: impl FnOnce(&mut [u8])) {
 }
 
 #[test]
+#[cfg_attr(not(unix), ignore = "disk cache requires Unix file fingerprints")]
 fn disk_cache_persists_and_verifies_packed_repo() {
     let (root, home, repo_dir) = init_carrying_repo("pack-hit");
     run_git_ok(&repo_dir, &home, &["gc", "--quiet"]);
@@ -130,6 +131,7 @@ fn disk_cache_persists_and_verifies_packed_repo() {
 }
 
 #[test]
+#[cfg_attr(not(unix), ignore = "disk cache requires Unix file fingerprints")]
 fn rejected_fetch_never_persists_disk_cache() {
     let (root, home, repo_dir) = init_carrying_repo("reject-no-persist");
     run_git_ok(&repo_dir, &home, &["gc", "--quiet"]);
@@ -158,6 +160,7 @@ fn rejected_fetch_never_persists_disk_cache() {
 }
 
 #[test]
+#[cfg_attr(not(unix), ignore = "disk cache requires Unix file fingerprints")]
 fn corrupt_cache_mac_is_rejected_and_rebuilt() {
     let (root, home, repo_dir) = init_carrying_repo("corrupt-cache");
     run_git_ok(&repo_dir, &home, &["gc", "--quiet"]);
@@ -190,6 +193,7 @@ fn corrupt_cache_mac_is_rejected_and_rebuilt() {
 }
 
 #[test]
+#[cfg_attr(not(unix), ignore = "disk cache requires Unix file fingerprints")]
 fn overlapping_pack_and_repack_invalidate_even_valid_mac_poisoned_cache() {
     let (root, home, repo_dir) = init_carrying_repo("invalidation");
     run_git_ok(&repo_dir, &home, &["gc", "--quiet"]);
@@ -260,6 +264,7 @@ fn overlapping_pack_and_repack_invalidate_even_valid_mac_poisoned_cache() {
 }
 
 #[test]
+#[cfg_attr(not(unix), ignore = "disk cache requires Unix file fingerprints")]
 fn fsck_and_check_ignore_even_valid_mac_poisoned_disk_cache() {
     let (root, home, repo_dir) = init_carrying_repo("audit-ignores-cache");
     run_git_ok(&repo_dir, &home, &["gc", "--quiet"]);
@@ -310,6 +315,7 @@ fn pinned_ref_mismatch_still_fails_closed_on_cached_verified_commit() {
 }
 
 #[test]
+#[cfg_attr(not(unix), ignore = "disk cache requires Unix file fingerprints")]
 fn alternates_disable_disk_cache_and_worktree_uses_common_dir() {
     let (root, home, repo_dir) = init_carrying_repo("alt-and-wt");
     run_git_ok(&repo_dir, &home, &["gc", "--quiet"]);

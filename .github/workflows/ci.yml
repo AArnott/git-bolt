@@ -32,9 +32,9 @@ jobs:
           python3 tools/dependency_policy.py controls
 
   windows_install:
-    name: locked install (Windows)
+    name: tests and locked install (Windows)
     runs-on: windows-latest
-    timeout-minutes: 10
+    timeout-minutes: 30
     steps:
       - name: Checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.2.2
@@ -43,6 +43,25 @@ jobs:
         uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca
         with:
           toolchain: stable
+          components: rustfmt, clippy
+
+      - name: Install hash-verified cargo-nextest
+        run: |
+          $asset = 'cargo-nextest-0.9.152-x86_64-pc-windows-msvc.tar.gz'
+          $archive = Join-Path $env:RUNNER_TEMP $asset
+          Invoke-WebRequest "https://github.com/nextest-rs/nextest/releases/download/cargo-nextest-0.9.152/$asset" -OutFile $archive
+          $expected = '0384fc89a5a547d4fd5e183fcc101d31dba2837feafd8e64d5ea003a0ddb1941'
+          if ((Get-FileHash $archive -Algorithm SHA256).Hash -ne $expected) {
+            throw 'cargo-nextest SHA-256 mismatch'
+          }
+          tar.exe -xzf $archive -C $env:RUNNER_TEMP cargo-nextest.exe
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $env:RUNNER_TEMP >> $env:GITHUB_PATH
+
+      - name: Run landing gate without serial planted-fault controls (Windows)
+        env:
+          GIT_CONFIG_NOSYSTEM: '1'
+        run: python tools\land.py --skip-clean-check --skip-controls
 
       - name: Install and run git-bolt
         run: |

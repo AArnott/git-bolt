@@ -872,6 +872,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(not(unix), ignore = "disk cache requires Unix file fingerprints")]
     fn idx_parser_rejects_malformed_inputs_and_loose_shadow_marks_ambiguous() {
         let root = temp_objects_dir("idx-strict");
         let pack_hash = GitOid::Sha1([0x11u8; 20]);

@@ -24,15 +24,12 @@ fn bolt_bin() -> PathBuf {
 }
 
 fn git_cmd(dir: &Path, home: &Path, args: &[&str]) -> Output {
-    let bin_dir = bolt_bin().parent().unwrap().to_path_buf();
-    let path_env = format!("{}:{}", bin_dir.display(), std::env::var("PATH").unwrap_or_default());
     Command::new("git")
         .args(args)
         .current_dir(dir)
         .env("HOME", home)
         .env("XDG_CONFIG_HOME", home.join(".config"))
         .env("GIT_CONFIG_NOSYSTEM", "1")
-        .env("PATH", path_env)
         .env("GIT_AUTHOR_NAME", "Test User")
         .env("GIT_AUTHOR_EMAIL", "test@example.org")
         .env("GIT_COMMITTER_NAME", "Test User")
@@ -143,13 +140,18 @@ fn sha256_repo_full_lifecycle_hooks_cli_cache_and_tamper_rejection() {
     let cov_out = bolt_ok(&repo, &home, &["coverage"]);
     assert!(cov_out.contains("2/2 ref tips carry BLAKE3 headers"), "unexpected coverage: {cov_out}");
 
-    // Pack the SHA-256 repo and make another commit so `bolt-cache` exercises SHA-256 pack `.idx` v2 + GBC2 magic!
+    // Pack the SHA-256 repo and make another commit to exercise packed-object verification.
     git_ok(&repo, &home, &["gc", "--quiet"]);
     fs::write(repo.join("d.txt"), "after gc\n").unwrap();
     git_ok(&repo, &home, &["add", "d.txt"]);
     git_ok(&repo, &home, &["commit", "-m", "post-gc commit"]);
-    let cache_bytes = fs::read(repo.join(".git/bolt-cache")).expect("bolt-cache must be written for SHA-256 repo");
-    assert_eq!(&cache_bytes[..8], b"GBC2\0\0\0\x01", "SHA-256 disk cache must carry GBC2 magic");
+    let cache_path = repo.join(".git/bolt-cache");
+    if cfg!(unix) {
+        let cache_bytes = fs::read(cache_path).expect("bolt-cache must be written for SHA-256 repo");
+        assert_eq!(&cache_bytes[..8], b"GBC2\0\0\0\x01", "SHA-256 disk cache must carry GBC2 magic");
+    } else {
+        assert!(!cache_path.exists(), "disk cache must stay disabled without Unix file fingerprints");
+    }
 
     // Fetch verification: honest fetch succeeds, forged bolt-tree fetch MUST be rejected!
     let clone = root.join("clone");
