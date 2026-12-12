@@ -6,8 +6,14 @@
 //! `bolt-gitlink` assertion intentionally upgrades a legacy submodule entry to a `0x02` BLAKE3 entry).
 
 use crate::hex::to_hex;
+#[cfg(windows)]
+use blake3::{Hasher, Hasher as ContextKey};
+#[cfg(not(windows))]
 use blake3_servil_core::throughput::{TreeHasher, context_key};
+#[cfg(not(windows))]
 use blake3_servil_core::{ContextKey, Mode, convenience, initialize};
+#[cfg(not(windows))]
+use convenience::Hasher;
 use std::cmp::Ordering;
 use std::collections::HashSet;
 
@@ -49,35 +55,63 @@ impl Default for ContextKeys {
 
 impl ContextKeys {
     pub fn new() -> Self {
+        #[cfg(not(windows))]
         initialize();
+        #[cfg(windows)]
+        let context_key = Hasher::new_derive_key;
         Self { file: context_key(CTX_FILE), dir: context_key(CTX_DIR), commit: context_key(CTX_COMMIT) }
     }
 
     #[inline]
     pub fn hash_file(&self, bytes: &[u8]) -> B3Digest {
+        #[cfg(not(windows))]
         if bytes.len() <= SMALL_BLOB_THRESHOLD {
             *TreeHasher::new(Mode::DeriveKeyWith(&self.file)).on_this_core().hash(bytes).as_bytes()
         } else {
             *TreeHasher::new(Mode::DeriveKeyWith(&self.file)).hash(bytes).as_bytes()
         }
+        #[cfg(windows)]
+        hash_prepared(&self.file, bytes)
     }
 
     #[inline]
     pub fn hash_dir(&self, encoded: &[u8]) -> B3Digest {
-        *convenience::hash_with(Mode::DeriveKeyWith(&self.dir), encoded).as_bytes()
+        hash_prepared(&self.dir, encoded)
     }
 
     #[inline]
     pub fn hash_commit(&self, canonical_commit: &[u8]) -> B3Digest {
-        *convenience::hash_with(Mode::DeriveKeyWith(&self.commit), canonical_commit).as_bytes()
+        hash_prepared(&self.commit, canonical_commit)
+    }
+
+    pub(crate) fn file_hasher(&self) -> Hasher {
+        #[cfg(not(windows))]
+        let hasher = Hasher::new(Mode::DeriveKeyWith(&self.file), None);
+        #[cfg(windows)]
+        let hasher = self.file.clone();
+        hasher
     }
 }
 
-/// One-shot domain-separated BLAKE3 digest (initializes SIMD dispatch once).
+#[inline]
+fn hash_prepared(key: &ContextKey, data: &[u8]) -> B3Digest {
+    #[cfg(not(windows))]
+    let digest = *convenience::hash_with(Mode::DeriveKeyWith(key), data).as_bytes();
+    #[cfg(windows)]
+    let digest = *key.clone().update(data).finalize().as_bytes();
+    digest
+}
+
+/// One-shot domain-separated BLAKE3 digest.
 pub(crate) fn hash_with_context_key(ctx: &str, data: &[u8]) -> B3Digest {
-    initialize();
-    let key = context_key(ctx);
-    *convenience::hash_with(Mode::DeriveKeyWith(&key), data).as_bytes()
+    #[cfg(not(windows))]
+    let digest = {
+        initialize();
+        hash_prepared(&context_key(ctx), data)
+    };
+    #[cfg(windows)]
+    let digest = blake3::derive_key(ctx, data);
+    digest
 }
 
 /// Replace ASCII/Unicode control and bidirectional-formatting characters with `?` before printing.

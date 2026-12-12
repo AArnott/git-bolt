@@ -6,11 +6,12 @@ Following the Servil Software Factory manual, every protection layer below is st
 
 ## Dependencies and codebase size
 
-`Cargo.lock` contains three entries total:
+`git-bolt` ships about 6,030 lines of Rust across eight focused modules: `hex.rs`, `canonical.rs`, `git.rs`, `cache.rs`, `sign.rs`, `chain.rs`, `hooks.rs`, and `main.rs`.
 
-- `git-bolt` (this crate, ~6,030 lines of shipped Rust across eight focused modules: `hex.rs`, `canonical.rs`, `git.rs`, `cache.rs`, `sign.rs`, `chain.rs`, `hooks.rs`, and `main.rs`)
-- `blake3-servil-core = "=0.12.0"` (the only direct runtime dependency, providing single-threaded BLAKE3 hashing)
-- `blake3-servil-version` (a small version-constant crate depended on by `blake3-servil-core`)
+The only direct runtime dependency is the target-specific BLAKE3 backend:
+
+- Non-Windows builds use `blake3-servil-core = "=0.14.0"` with its `blake3-servil-version` dependency.
+- Windows builds use official `blake3 = "=1.8.9"` with the `pure` feature to avoid compiling native BLAKE3 code. The Windows-only dependency graph has version-specific `cargo-vet` exemptions in `supply-chain/config.toml`.
 
 `git-bolt` links no SHA-1 library, no compression library, and no signature library.
 
@@ -18,7 +19,7 @@ Following the Servil Software Factory manual, every protection layer below is st
 
 ### Rust and Clippy lints (`Cargo.toml`)
 
-- `unsafe_code = "forbid"`: keeps memory safety within Rust's safe subset (outside `blake3-servil-core`'s own SIMD assembly).
+- `unsafe_code = "forbid"`: keeps this crate within Rust's safe subset; it does not apply to the BLAKE3 dependencies.
 - `unused_must_use = "deny"` and `unreachable_patterns = "deny"`: prevent silently ignored `Result` values and dead match arms.
 - `clippy::correctness = "deny"` and `clippy::suspicious = "deny"`: fail builds on likely logic bugs.
 - `clippy::cast_possible_truncation = "deny"`, `clippy::cast_sign_loss = "deny"`, and `clippy::cast_possible_wrap = "deny"`: forbid silent narrowing or sign-changing integer casts (`as`) when parsing sizes and counts, forcing explicit `try_from` conversions.

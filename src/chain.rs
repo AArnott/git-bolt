@@ -15,7 +15,6 @@ use crate::git::{
     parse_tag_target_oid,
 };
 use crate::hex::{decode_lower_hex, to_hex};
-use blake3_servil_core::{Mode, convenience};
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::vec::IntoIter;
@@ -496,7 +495,7 @@ fn hash_blob_streaming_with_deps(
                 reader.read_exact(&mut buf[..len]).map_err(|e| ChainError::store(StoreError::failed(format!("blob read: {e}"))))?;
                 Ok(ctx.hash_file(&buf[..len]))
             } else {
-                let mut hasher = convenience::Hasher::new(Mode::DeriveKeyWith(&ctx.file), None);
+                let mut hasher = ctx.file_hasher();
                 let mut remaining = size;
                 while remaining > 0 {
                     let want = usize::try_from(remaining.min(small_u64)).unwrap();

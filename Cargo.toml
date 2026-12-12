@@ -12,8 +12,11 @@ readme = "README.md"
 name = "git-bolt"
 path = "src/main.rs"
 
-[dependencies]
+[target.'cfg(not(windows))'.dependencies]
 blake3-servil-core = "=0.14.0"
+
+[target.'cfg(windows)'.dependencies]
+blake3 = { version = "=1.8.9", features = ["pure"] }
 
 [profile.test]
 opt-level = 3
